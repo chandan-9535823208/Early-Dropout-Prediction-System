@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Dropout Prediction System</title>
+
+  <style>
+    body {
+      font-family: Arial;
+      background: linear-gradient(to right, #4facfe, #00f2fe);
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      width: 400px;
+      margin: 60px auto;
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0px 5px 15px rgba(0,0,0,0.2);
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      background: #4facfe;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #007bff;
+    }
+
+    .result {
+      margin-top: 15px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .low { color: green; }
+    .medium { color: orange; }
+    .high { color: red; }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+    <h1>📊 Dropout Predictor</h1>
+
+    <input type="number" id="attendance" placeholder="Attendance (%)">
+    <input type="number" id="marks" placeholder="Average Marks">
+    <input type="number" id="assignments" placeholder="Assignment Completion (%)">
+    <input type="number" id="discipline" placeholder="Discipline Score (1-10)">
+    <input type="number" id="login" placeholder="Login Frequency">
+    <input type="number" id="parent" placeholder="Parental Support (1-10)">
+
+    <button onclick="predict()">Predict Risk</button>
+
+    <div class="result" id="result"></div>
+  </div>
+  <button onclick="loadStudents()">View History</button>
+
+<div id="history"></div>
+<script>
+  async function loadStudents() {
+  const res = await fetch("http://localhost:5000/students");
+  const data = await res.json();
+
+  let html = "<h3>Student Records</h3>";
+
+  data.forEach(s => {
+    html += `
+      <p>
+        Attendance: ${s.attendance} |
+        Marks: ${s.marks} |
+        Risk: ${s.risk}
+      </p>
+    `;
+  });
+
+  document.getElementById("history").innerHTML = html;
+}
+</script>
+
+  <script>
+    async function predict() {
+      const data = {
+        attendance: document.getElementById("attendance").value,
+        marks: document.getElementById("marks").value,
+        assignments: document.getElementById("assignments").value,
+        discipline: document.getElementById("discipline").value,
+        login: document.getElementById("login").value,
+        parent: document.getElementById("parent").value
+      };
+
+      try {
+        const response = await fetch("http://localhost:5000/predict", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        let text = "";
+        let className = "";
+
+        if (result.risk == 0) {
+          text = "LOW RISK ✅";
+          className = "low";
+        } else if (result.risk == 1) {
+          text = "MEDIUM RISK ⚠️";
+          className = "medium";
+        } else {
+          text = "HIGH RISK 🚨";
+          className = "high";
+        }
+
+        const resultDiv = document.getElementById("result");
+        resultDiv.innerText = text;
+        resultDiv.className = "result " + className;
+
+      } catch (error) {
+        document.getElementById("result").innerText = "Error connecting to server!";
+      }
+    }
+  </script>
+
+</body>
+</html>
